@@ -1,125 +1,110 @@
-# Predicting Environment-Related Innovation
+<h1 align="center">🌱 Forecasting Green Innovation</h1>
 
-> Managerial AI Course Project — LMU Munich, SS 2026  
-> Prof. Stefan Feuerriegel | Institute of AI in Management
+<p align="center">
+  <b>Can country-level conditions predict a nation's future share of global green-technology inventions?</b><br>
+  An interpretable ML study on a 174-country panel (1999–2023), benchmarked against naive persistence.
+</p>
 
-## Project Goal
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/scikit--learn-F7931E?logo=scikitlearn&logoColor=white" alt="scikit-learn">
+  <img src="https://img.shields.io/badge/XGBoost-189FDD" alt="XGBoost">
+  <img src="https://img.shields.io/badge/Jupyter-F37626?logo=jupyter&logoColor=white" alt="Jupyter">
+  <img src="https://img.shields.io/badge/tested_with-pytest-0A9EDC?logo=pytest&logoColor=white" alt="pytest">
+</p>
 
-This project predicts country-level environment-related innovation using publicly available panel data.
+<p align="center">
+  Course project · LMU Munich – Managerial AI (Prof. Stefan Feuerriegel), Summer Semester 2026
+</p>
 
-The core task is to:
+---
 
-1. Use the selected OECD patent-based target variable.
-2. Evaluate the literature-based predictor consideration pool and select a compact main specification.
-3. Build an interpretable machine learning model.
-4. Assess which predictors are most strongly associated with future environment-related innovation.
+## 🎯 Key results
 
-The main target variable is fixed as `PT_INV.DEV.ENV_PAT._Z` / `env_patent_share_inventions`, interpreted from OECD metadata as a country or aggregate area's percentage contribution to worldwide environment-related inventions. The final predictor subset, country-year coverage, evaluation metrics, and final model comparison strategy will be confirmed after literature review, coverage checks, and initial modeling.
+<p align="center">
+  <img width="75%" alt="Change-space forecast vs no-change baseline" src="https://github.com/user-attachments/assets/8c85b206-a824-4e32-b7c3-7ea741b3834a"/>
+  <br>
+  <sub><i>Predicting year-to-year change: our models beat the "no change" baseline (Clark–West test)</i></sub>
+</p>
 
-## Source of Truth
-
-The main project requirement is:
-
-- [Project requirement](0_organization/predicting_environment-related_innovation.txt)
-
-Project governance and research decisions are documented in:
-
-- [Project rules](0_organization/project_rules.md)
-- [Decision log](0_organization/decision_log.md)
-- [Variable framework](1_literature_review/variable_framework.md)
-- [Literature review checklist](1_literature_review/review_checklist.md)
-- [Paper note guide](1_literature_review/paper_note_guide.md)
-- [Data dictionary](2_data/data_dictionary.md)
-
-Generated or preliminary content should be treated as a starting point, not as a fixed plan.
-
-Supporting background material is available in:
-
-- [Education guides](5_education/README.md)
-
-## Current Research Direction
-
-The project will use a country-year panel structure.
-
-Candidate data sources include:
-
-| Source | Intended role |
+| | Finding |
 |---|---|
-| OECD patents on environment technologies | Main target variable and robustness target source |
-| World Bank World Development Indicators | Candidate macroeconomic, R&D, energy, and emissions predictors |
-| OECD Environmental Policy Stringency index | Candidate environmental policy predictor |
-| RISE | Optional sustainable energy policy predictor |
-| `1_literature_review/Managerial AI- literature review - List 1.csv` | Manual literature-based predictor consideration pool |
+| **87.4%** | of the target's variance lies *between* countries, not over time, so national rankings are highly persistent |
+| **0.312** | MAE of the naive persistence forecast. **No feature-based model beats it** when predicting levels |
+| **−29%** | error reduction once the task is reframed to *year-to-year change* (main model: MAE 0.275 vs 0.387, Clark–West p = 0.044) |
+| **25 / 25** | random seeds on which the R&D block significantly improves the change forecast (−27%, p = 0.021), versus 0/25 in level space |
 
-Candidate predictor groups:
+**Takeaway:** a high in-sample fit can simply reproduce a stable international ranking. Once persistence is benchmarked properly, economic and R&D indicators still carry a real, seed-robust signal, but for *how a country's position changes*, not for where it currently stands.
 
-1. Macroeconomic development.
-2. Research and development capacity.
-3. Energy system characteristics.
-4. Environmental policy.
+## 💡 Research question
 
-Predictors should normally be lagged so that earlier country conditions are used to predict future innovation.
-The main timing specification uses three-year lagged moving averages: for each selected predictor `x`, use `x_lag1_3_mean`, the mean of years `t-1`, `t-2`, and `t-3`, to predict the target in year `t`.
+Which country-level conditions predict a nation's future position in the global green-technology frontier?
 
-## Modeling Principle
+- **Target:** each country's percentage share of worldwide environment-related inventions (OECD patent indicators, ENV-TECH classification)
+- **Predictors:** four domains: macroeconomic development, R&D capacity, energy structure, and environmental policy (World Bank WDI, OECD EPS index, RISE, WGI)
+- **Core difficulty:** country-level innovation is highly persistent, so a model can look accurate without forecasting any real change
 
-The modeling strategy should stay interpretable and proportional to the research question.
+## ⚙️ Method
 
-Planned approach:
+<p align="center">
+  <img width="80%" alt="Modeling pipeline" src="https://github.com/user-attachments/assets/b71243d2-fd02-4a1e-93ee-1badd8c2c5d8" />
+</p>
 
-1. Start with a simple interpretable baseline.
-2. Add more complex models only if they improve the research question, not just the score.
-3. Use clear interpretation methods such as coefficients, permutation importance, SHAP, or partial dependence.
-4. Report both predictive performance and substantive interpretation.
+- **Panel:** 174 countries × 1999–2023. Every predictor is a 3-year lagged moving average, so no future information leaks into the predictors.
+- **Predictor screening:** a documented 4-phase funnel (35 → 17 features), including merging GDP and scientific output into one `size_factor` to resolve collinearity (VIF 14 → 2.6).
+- **Models:** OLS, Ridge, Lasso, ElasticNet, Random Forest and XGBoost, selected by validation MAE on a chronological split (train 1999–2018, validation 2019–2020, test 2021–2023).
+- **Leakage control:** every learned transform is fitted on the training fold only. The test set is evaluated once.
+- **Robustness checks:**
+  - 6-fold rolling-origin evaluation;
+  - same-sample nested submodels;
+  - a 25-seed Random Forest;
+  - Clark–West tests for nested forecast comparison.
 
-The final model family and evaluation metrics are deferred decisions and should be recorded in `0_organization/decision_log.md`. Predictor screening should avoid premature exclusion: variables from the literature CSV and candidate catalog stay in consideration until they are assigned to the main model, robustness checks, exploratory analysis, or documented data-coverage limitations.
+<p align="center">
+  <img width="70%" alt="Permutation importance in level space" src="https://github.com/user-attachments/assets/e3c598f0-7e11-4af6-bf58-16e0330be517"/>
+  <br>
+  <sub><i>In level space, one axis dominates: economic scale + research capacity (size_factor)</i></sub>
+</p>
 
-## Repository Structure
+## 🗂️ Repository structure
 
-```text
-├── 0_organization/          Project requirements, rules, and decisions
-├── 1_literature_review/     Literature workflow, PDFs, paper notes, and variable framework
-├── 2_data/                  Data collection, raw data placeholders, processed data, and data dictionaries
-│   ├── scripts/             Data download and preprocessing scripts
-│   ├── notebooks/           Narrative local exploration notebooks
-│   ├── raw/                 Raw datasets, usually not committed
-│   └── processed/           Cleaned panel data
-├── 3_models/                Model plans, scripts, experiments, and outputs
-│   ├── scripts/             Modeling scripts and experiment code
-│   └── outputs/             Model metrics, summaries, and importance tables
-├── 4_analysis/              Figures, tables, interpretation, and case-study material
-│   ├── figures/
-│   └── tables/
-├── 5_education/             Beginner-friendly computing, data, and ML background
-└── report/                  Final report or Overleaf-synced files
+```
+0_organization/       Project rules & full decision log
+1_literature_review/  Paper notes, variable framework, review synthesis
+2_data/               Download & cleaning scripts, exploration notebooks, data dictionary
+3_models/             Modeling scripts, notebooks (linear, tree, persistence-adjusted)
+tests/                pytest suite for data and modeling code
 ```
 
-## Setup
+## 🚀 Setup
 
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
+pytest                     # run the test suite
 ```
 
-## Collaboration Rules
+The modeling notebooks are in `3_models/notebooks/`. All design decisions are documented in [`0_organization/decision_log.md`](0_organization/decision_log.md).
 
-Use English for committed project documents, code comments, figure titles, table titles, and commit messages.
+## 👩‍💻 My role
 
-Use small, focused commits with the format:
+**Jie Song**: project lead, research & modeling
 
-```text
-<type>: <short imperative summary>
-```
+- **Project management:** set up the repository and the project organization, and tracked progress and decisions throughout the semester in the decision log.
+- **Literature & data:** conducted the literature review (paper notes, predictor framework) and collected the data sources for the target and the predictors.
+- **Modeling:**
+  - built the tree-based baselines (Random Forest, XGBoost), the statistical predictor screening and the `size_factor` merge;
+  - introduced `manufacturing_share` as the main predictor.
+- **Statistical testing & robustness:** implemented the Clark–West significance test, the tree persistence-augmented robustness check, the R&D sub-model nested check in change space and the RMSE baseline comparisons.
+- **Communication:** wrote the paper and designed the main part of presentation slides and figures.
 
-Examples:
+## 👥 Team
 
-```text
-docs: add project rules
-data: add OECD patent download script
-model: add elastic net baseline
-analysis: add SHAP summary plot
-fix: correct target variable lag
-```
+Jie Song · Julia Ho · Dongkai (Marc) Jin
 
-See the [project rules](0_organization/project_rules.md) for the full project rules.
+## 🧭 Limitations
+
+- Results are associational, not causal: predictors are past indicators, not interventions.
+- Most of the target's variance is cross-sectional, which puts a hard ceiling on how forecastable it is.
+- The test window is short (3 years). Policy and R&D effects may need longer forecasting horizons.
